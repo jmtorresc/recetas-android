@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- El fondo de Blueberry (ui/theme/Theme.kt), para la ventana antes de que pinte Compose -->
+  <color name="background">#EEF0F7</color>
+  <!-- El azul del plato del logotipo -->
+  <color name="ic_launcher_background">#14388B</color>
+</resources>

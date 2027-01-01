@@ -1,0 +1,32 @@
+.gradle/
+.kotlin/
+build/
+/local.properties
+/captures/
+.idea/
+*.iml
+.cxx/
+/dist/
+
+# La ficha de Google Play se queda en este equipo; el icono sí va, que lo hace marca/generar.sh
+/tienda/*
+!/tienda/icono-512.png
+
+# Secretos y claves: nunca en el repositorio
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.keystore
+*.jks
+!**/debug.keystore.example
+
+# Editores y sistema
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

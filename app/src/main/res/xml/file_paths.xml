@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lo único a lo que se da acceso a otra aplicación: el fichero donde la cámara deja la foto y la ficha en PDF que se exporta -->
+<paths>
+  <cache-path
+    name="camera"
+    path="camera/" />
+  <cache-path
+    name="sheets"
+    path="sheets/" />
+</paths>

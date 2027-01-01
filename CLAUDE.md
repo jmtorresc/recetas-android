@@ -1,0 +1,41 @@
+# Coquus para Android: guía para trabajar en este proyecto
+
+- Antes de dar algo por terminado: `./comprobar android` en la raíz. No desactives reglas ni pruebas para que pase.
+- El modelo es la aplicación de Aediles: misma pila y mismas convenciones.
+- `core/` no usa nada de Android. Las pantallas observan los repositorios (Room), no la respuesta de la API.
+- Las reglas de la sincronización y de los conflictos están en `../docs/sincronizacion.md`, y son las del escritorio: `Change.kt` y `Search.kt` llevan los mismos casos de prueba que `changes.rs` y `search.rs`. Un cambio va a los dos sitios, y el del buscador también a la web (`search.ts`).
+- Todo lo que cambia una receta pasa por `RecipeRepository` (`annotate`, `save`, `delete`, `resolve`…), que lo aplica en la copia y lo apunta en la cola en la misma transacción. Un cambio sale de la cola solo si contesta la API (`isRefusal`): lo que conteste otro, como la página de registro de una wifi, es estar sin conexión. Lo escrito de una receta no se descarta nunca sin preguntar.
+- No hay que mirar si hay conexión para decidir si se puede hacer algo: se hace, y ya se enviará. `Sync.isOnline` solo sirve para no esperar en vano.
+- La copia, la cola, los borradores y las fotos por subir comparten base de datos: un cambio en las tablas lleva su migración (`CacheDatabase.kt`) y su caso en `MigrationTest`, nunca un vaciado. Lo que guardó una versión anterior se tiene que seguir leyendo: un campo nuevo en `Change` o en `Written` lleva valor por omisión.
+- La copia tiene todas las recetas: ordenar, filtrar y buscar se hace en ella, con el mismo resultado que en la API.
+- Un borrador y lo que se está cocinando llevan la `version` de la receta. Cuando sale lo que estaba por mandar, la versión cambia sin que nadie haya tocado nada: quien guarde una escucha `RecipeRepository.renumbered`.
+- Un modelo nuevo de la API entra en `ContractTest`, y también lo que contesta cada escritura: el compilador no avisa si la respuesta es otra.
+- Las respuestas se leen con `Answer.parse()`, que convierte lo que no encaja en una `ApiException`. Un valor de enumerado o un `code` desconocido no puede romper nada: la API puede añadir otros en `v1` (`../docs/api.md`).
+- La renovación del token (`Session.kt`) va dentro del `Mutex` y de `NonCancellable`, y guarda antes de usar: el token de renovación vale una sola vez y repetirlo cierra la sesión entera.
+- Textos en `values` y `values-es`, a la vez. Colores, siempre los del tema, y comprobados en claro, en oscuro y con la letra al 200 %.
+- El ancho manda, no el tipo de aparato (`ui/common/Adaptive.kt`). `windowWidth()` decide la disposición general; lo que va dentro de una pantalla se mide con `paneWidth()`, porque puede compartir la ventana con otra. Los cortes no se repiten en otro sitio.
+- Lo que está abierto, los filtros y lo que se está escribiendo sobreviven a girar y a que Android cierre la aplicación de fondo: `rememberSaveable` o el `savedStateHandle` de la navegación, nunca solo `remember`.
+- Lo que se está cocinando se cambia con `Kitchen.update()`, que recibe la transformación, no el valor: así no se pierde nada al pulsar deprisa.
+- Lo que se escribe en el editor se cambia con `EditorViewModel.change()`, que recibe la transformación. El formulario es estado de Compose, no un `StateFlow`: con uno, al escribir deprisa se perderían letras.
+- El texto de cada fila vive en su `TextFieldState` (los campos con `value` están obsoletos) y `RowText` lo mantiene igual que el formulario. Antes de usar el formulario desde una fila, `RowText.send()`. En un `InputTransformation` no se cambia nada fuera del campo.
+- Lo que se envía al guardar sale de `RecipeForm.toRequest()`. Las reglas de las filas, los grupos y lo pegado son las de `Web/src/features/recipes/editor/`: se cambian en las dos, con sus casos de prueba.
+- Al guardar no se envía lo que no se puede haber editado: la API conserva lo que no se manda y borra lo que se manda en blanco. Por eso `RecipeForm.photos` es `null` en un borrador de una versión sin fotos.
+- Las fotos se suben desde `Uploads`, nunca desde una pantalla. Todo lo que cambia la cola va en su `scope`, de un solo hilo, y `run()` es el único que sube. Quien edita una receta llama a `hold()` al empezar, a `saved()` al guardar y a `release()` al salir: mientras la tiene, la cola no le pone fotos por su cuenta.
+- Un fallo pasajero (`ApiException.isPassing`) se reintenta solo; cualquier otro deja la foto como `Failed` y decide la persona. Una foto que no se puede leer también acaba en `Failed`: si no, la receta esperaría sin fin.
+- Un borrador puede venir de la versión anterior: un campo nuevo de `RecipeForm` o de sus filas lleva valor por omisión.
+- Un diálogo con campos se hace con `FormDialog`, que tiene su propio ancho: con el normal de la plataforma, las pruebas no acaban nunca.
+- Una foto a pantalla completa, para verla o para recortarla, va en `PhotoDialog`, y un menú de opciones, en `OptionsMenu`.
+- La copia local se vacía con `Kitchen.clear()`, nunca con `CacheDao.clear()`: antes hay que quitar las alarmas de los temporizadores. Al cambiar de cuenta va antes `Uploads.clear()`, que para la cola y borra sus ficheros. Si es el servidor quien cierra la sesión, los cambios, los borradores y las fotos se quedan.
+- Si un modelo guardado en la copia local gana un campo, hay que subir `versionName`, que es lo que hace que se vuelva a pedir todo: la API solo manda lo que ha cambiado.
+- Lo que la cuenta apunta de una receta (favorita, valoración, notas, días cocinados) es un `PersonalChange`. El día se mira con `today()` al pulsar, no al dibujar: la ficha puede llevar abierta desde ayer.
+- Las reglas de `core/Scale.kt` son las de `Web/src/features/recipes/scale.ts`, y también las siguen el escritorio (`scale.rs`) y la ficha en PDF de la API (`Scale.php`). Se cambian en todas a la vez, con sus casos de prueba.
+- Una pantalla nueva va en `Previews.kt` y se prueba en `AppTest` (o en una clase propia sobre `AppHarness`) con un ancho de móvil y otro de tableta.
+- Las categorías y las etiquetas se organizan desde `Catalogs`, en el servidor y con conexión: no pasan por la cola. Después de cambiar una se sincroniza, que es como llega a las recetas.
+- Una etiqueta se reconoce por su nombre (`fold`), no por su identificador: las escritas sin conexión aún no lo tienen.
+- Todo lo que se hace con el dedo se puede hacer con teclado y ratón, y el foco se ve (`ui/common/Pointer.kt`).
+- Lo que se ordena arrastrando usa `Reorder` y `RowHandle` (`ui/common/Reorder.kt`).
+- Al cambiar una dependencia hay que regenerar el inventario de licencias (`python3 build-aux/licenses.py`): si no corresponde, no compila. Una licencia nueva hace fallar el script hasta que alguien la mire.
+- Los iconos no se editan: se añaden a la lista de `build-aux/iconos.py` y se regeneran.
+- Las pruebas corren con una aplicación vacía (`robolectric.properties`) y montan sus piezas. Para lo que depende de lo que recuerda el servidor está `RecipeServer`; para lo demás, el arnés contesta lo que se le diga.
+- Una prueba que lee o dibuja una imagen lleva `@GraphicsMode(GraphicsMode.Mode.NATIVE)`: sin él, Robolectric no la decodifica.
+- En las pruebas, `takeRequest()` solo cuando la petición ya ha salido: mientras espera, bloquea el hilo. Si hay que esperarla, se lanza en `Dispatchers.IO`.
