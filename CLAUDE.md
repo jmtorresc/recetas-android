@@ -1,6 +1,7 @@
 # Coquus para Android: guía para trabajar en este proyecto
 
-- Antes de dar algo por terminado: `./comprobar android` en la raíz. No desactives reglas ni pruebas para que pase.
+- **Repositorio:** esto es `recetas-android` (público), clonado en `Android/` dentro del servidor (`recetas-server`, privado), que es la carpeta de arriba: `../docs`, `../Api`, `../marca` y `./comprobar` son suyos. Los cambios de aquí se confirman y se suben aquí (`git -C Android …`), nunca desde la raíz. Un cambio que toca también la API son dos commits, uno en cada repositorio, y el del servidor se sube y se despliega antes. Pasos en `README.md`, «Publicar una versión» (etiqueta `android-vX.Y.Z`). No cambies el correo de git de este clon (el `noreply` de GitHub): el repositorio es público.
+- Antes de dar algo por terminado: `./comprobar android` en la raíz del servidor (`..`). No desactives reglas ni pruebas para que pase.
 - El modelo es la aplicación de Aediles: misma pila y mismas convenciones.
 - `core/` no usa nada de Android. Las pantallas observan los repositorios (Room), no la respuesta de la API.
 - Las reglas de la sincronización y de los conflictos están en `../docs/sincronizacion.md`, y son las del escritorio: `Change.kt` y `Search.kt` llevan los mismos casos de prueba que `changes.rs` y `search.rs`. Un cambio va a los dos sitios, y el del buscador también a la web (`search.ts`).

@@ -2,6 +2,10 @@
 
 Aplicación nativa de Coquus: Kotlin, Jetpack Compose y Material 3, para móvil y tableta, desde Android 8 (API 26). Guarda una copia de todo el recetario y funciona [sin conexión](#sin-conexión).
 
+Coquus es un recetario para una casa: las recetas con sus ingredientes, pasos y fotos, para consultarlas y cocinar con ellas. Tiene tres aplicaciones, las tres software libre: [Android](https://github.com/jmtorresc/recetas-android), [GNOME](https://github.com/jmtorresc/recetas-desktop) y [web](https://github.com/jmtorresc/recetas-web). Todas se conectan a un servidor de Coquus, cuyo código no es público.
+
+Este es uno de los cuatro repositorios de Coquus: el del servidor (`recetas-server`: API, despliegue y documentación, no público) y uno por aplicación. Para desarrollar, este se clona dentro del repositorio del servidor con el nombre `Android`, junto a `Web` y `Desktop`. Las rutas `docs/…`, `Api/…`, `marca/…` y `./comprobar` que aparecen en este documento y en los comentarios del código se refieren a esa disposición: son del servidor. Los cambios de esta aplicación se confirman, se etiquetan (`android-vX.Y.Z`) y se suben aquí.
+
 ## Organización
 
 | Carpeta (`app/src/main/java/com/jamonete/coquus/`) | Contenido |
@@ -40,7 +44,7 @@ La primera vez se descarga el recetario entero, y desde entonces solo lo que cam
 
 Arriba de cada listado se dice si no hay conexión y cuántos cambios quedan por enviar, y en Cuenta, cuándo se sincronizó por última vez. Si otra persona ha cambiado o borrado la misma receta, o si el servidor no acepta algo, se pregunta qué hacer: lo escrito no se pierde sin decidirlo. Si se cierra la sesión con algo sin enviar, se avisa antes.
 
-Cómo funciona y qué pasa en cada caso: [Sincronización y uso sin conexión](../docs/sincronizacion.md).
+Cómo funciona y qué pasa en cada caso: Sincronización y uso sin conexión (`docs/sincronizacion.md`, en el servidor).
 
 | Permiso | Para qué |
 |---|---|
@@ -61,8 +65,8 @@ Cada receta lleva, debajo del título, lo que tiene apuntado la cuenta. Solo lo 
 
 ## Cocinar
 
-- **Raciones:** se recalculan con las mismas reglas que en la web ([modelo de datos](../docs/modelo-datos.md#recalcular-las-raciones)). Las raciones elegidas y los ingredientes y pasos marcados se guardan en el dispositivo y se olvidan a las 12 horas sin tocar la receta, o si la receta cambia. Al volver, el modo cocina sigue por el primer paso sin hacer.
-- **Temporizadores:** cada paso propone los suyos, [leídos del texto](../docs/modelo-datos.md#los-tiempos-de-los-pasos) si no los tiene apuntados, y siempre se puede poner otro. Puede haber varios a la vez, de recetas distintas.
+- **Raciones:** se recalculan con las mismas reglas que en la web (`docs/modelo-datos.md`, en el servidor). Las raciones elegidas y los ingredientes y pasos marcados se guardan en el dispositivo y se olvidan a las 12 horas sin tocar la receta, o si la receta cambia. Al volver, el modo cocina sigue por el primer paso sin hacer.
+- **Temporizadores:** cada paso propone los suyos, leídos del texto (`docs/modelo-datos.md`, en el servidor) si no los tiene apuntados, y siempre se puede poner otro. Puede haber varios a la vez, de recetas distintas.
 - **Avisos:** cada temporizador es una alarma del sistema, así que suena a su hora con la aplicación cerrada y la pantalla apagada, con el volumen de las alarmas. Suena hasta que alguien lo atiende o, si no hay nadie, durante 10 minutos. Mientras corre, su notificación lleva la cuenta atrás, y desde Android 16 se ve también en la barra de estado. Si se reinicia el dispositivo, las alarmas no vuelven hasta que se abre la aplicación.
 - **Compartir:** la receta sale como texto, con las raciones que se estén viendo.
 - **Exportar en PDF:** pide al servidor la ficha maquetada de la receta, con las raciones que se estén viendo, y abre el selector para guardarla, imprimirla o enviarla. Hace falta conexión.
@@ -99,7 +103,7 @@ Cada foto se empieza a subir en cuanto se elige, y no hay que esperarla: la rece
 
 ## Desarrollo
 
-Hacen falta el JDK 21 o posterior, el SDK de Android con la plataforma 37 y la API en marcha (`docker compose up -d` en la raíz). En `local.properties` va la ruta del SDK (`sdk.dir=…`), que no se versiona.
+Hacen falta el JDK 21 o posterior, el SDK de Android con la plataforma 37 y la API en marcha (`docker compose up -d` en el repositorio del servidor). En `local.properties` va la ruta del SDK (`sdk.dir=…`), que no se versiona.
 
 | Variante | Servidor | Para qué |
 |---|---|---|
@@ -127,7 +131,7 @@ adb shell wm size 1848x2960 && adb shell wm density 320
 adb shell wm size reset && adb shell wm density reset
 ```
 
-Los textos están en `res/values` (inglés, el idioma por defecto) y `res/values-es`. Los iconos son los de la web y el de la aplicación sale de [`marca/`](../marca). Se generan (hacen falta los `node_modules` de `Web/`):
+Los textos están en `res/values` (inglés, el idioma por defecto) y `res/values-es`. Los iconos son los de la web y el de la aplicación sale de `marca/`. Se generan (hacen falta los `node_modules` de `Web/`):
 
 ```bash
 python3 build-aux/iconos.py
@@ -141,7 +145,7 @@ python3 build-aux/licenses.py
 
 ## Pruebas y calidad
 
-`./comprobar android`, en la raíz, pasa el formato (ktlint), Android Lint sin admitir avisos, las pruebas y la compilación de la versión publicable. Por separado:
+`./comprobar android`, en el repositorio del servidor, pasa el formato (ktlint), Android Lint sin admitir avisos, las pruebas y la compilación de la versión publicable. Por separado:
 
 | Orden | Qué hace |
 |---|---|
@@ -162,7 +166,7 @@ Las versiones están en `gradle/libs.versions.toml` y Gradle comprueba cada depe
 ## Publicar una versión
 
 1. Sube `versionCode` y `versionName` en `app/build.gradle.kts`. Android no instala una versión con un `versionCode` menor que el que ya tiene. Con otro `versionName`, las recetas se vuelven a pedir a la API; los cambios por enviar, los borradores y las fotos se conservan.
-2. `./comprobar android` en la raíz.
+2. `./comprobar android` en el repositorio del servidor.
 3. Compila el APK de producción, firmado:
 
 ```bash
@@ -172,6 +176,16 @@ build-aux/build-apk.sh
 Lo deja en `dist/recetas-VERSIÓN.apk`, junto al `mapping.txt` de esa versión, que hace falta para leer sus errores. Con `--install`, además lo instala en el teléfono conectado por USB.
 
 La clave de firma está fuera del repositorio, en `~/claves/recetas-publicacion.jks` (o donde diga `RECETAS_KEYSTORE`). La primera vez el guion ofrece crearla y pide la contraseña, que no se guarda en ningún sitio. **Guarda una copia de las dos fuera de este equipo**: un teléfono solo actualiza la aplicación si la versión nueva lleva la misma firma.
+
+4. Commit, etiqueta y subida, en este repositorio. El guion compila lo que hay en la carpeta y avisa si quedan cambios sin confirmar: lo que se publique tiene que salir del commit etiquetado.
+
+```bash
+git commit -am "Coquus para Android X.Y.Z: …"
+git tag -a android-vX.Y.Z -m "Coquus para Android X.Y.Z"
+git push origin main android-vX.Y.Z
+```
+
+Si la versión usa algo nuevo de la API, el servidor se sube y se despliega antes (`docs/despliegue.md`).
 
 ### Google Play
 
